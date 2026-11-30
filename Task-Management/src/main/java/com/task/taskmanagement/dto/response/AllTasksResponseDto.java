@@ -2,12 +2,19 @@ package com.task.taskmanagement.dto.response;
 
 import com.task.taskmanagement.entity.TaskStatus;
 import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-import java.time.LocalDateTime;
 
+@Data
+@Getter
+@Setter
 @AllArgsConstructor
 public class AllTasksResponseDto {
-    private Integer id;
-    private String title;
-    private TaskStatus taskStatus;
+    Integer id;
+    String title;
+    TaskStatus taskStatus;
+    AllUserResponseDto createdBy;
+    AllUserResponseDto assignee;
 }

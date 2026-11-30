@@ -2,19 +2,26 @@ package com.task.taskmanagement.dto.response;
 
 import com.task.taskmanagement.entity.TaskPriority;
 import com.task.taskmanagement.entity.TaskStatus;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
 
-@Data
+@Getter
+@Setter
+@FieldDefaults(level = AccessLevel.PRIVATE)
 @AllArgsConstructor
 public class TaskResponseDto {
-    private Integer id;
-    private String title;
-    private String description;
-    private TaskStatus taskStatus;
-    private TaskPriority taskPriority;
-    private Short taskWeight;
-    private LocalDateTime createdAt;
+    Integer id;
+    String title;
+    String description;
+    TaskStatus taskStatus;
+    TaskPriority taskPriority;
+    Short taskWeight;
+    LocalDateTime createdAt;
+    UserResponseDto createdBy;
+    UserResponseDto assignee;
 }

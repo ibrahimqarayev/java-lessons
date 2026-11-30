@@ -1,6 +1,7 @@
 package com.task.taskmanagement.controller;
 
 import com.task.taskmanagement.dto.request.AddTaskRequestDto;
+import com.task.taskmanagement.dto.request.ChangeTaskStatusRequestDto;
 import com.task.taskmanagement.dto.request.UpdateTaskRequestDto;
 import com.task.taskmanagement.dto.response.AllTasksResponseDto;
 import com.task.taskmanagement.dto.response.PageResponseDto;
@@ -40,6 +41,21 @@ public class TaskController {
     @ResponseStatus(HttpStatus.CREATED)
     public void saveTask(@RequestBody @Valid AddTaskRequestDto requestDto) {
         service.saveTask(requestDto);
+    }
+
+    @PatchMapping("/assignee/{id}/{assigneeId}")
+    public void changeAssignee(
+            @PathVariable Integer id,
+            @PathVariable Integer assigneeId) {
+        service.changeAssignee(id, assigneeId);
+    }
+
+    @PatchMapping("/status/{id}")
+    public void changeStatus(
+            @PathVariable Integer id,
+            @RequestBody @Valid ChangeTaskStatusRequestDto requestDto
+    ) {
+        service.changeTaskStatus(id, requestDto);
     }
 
     @DeleteMapping("/{id}")

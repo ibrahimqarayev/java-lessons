@@ -1,7 +1,8 @@
 package com.task.taskmanagement.service;
 
-import com.task.taskmanagement.converter.TaskConverter;
+import com.task.taskmanagement.mapper.TaskMapper;
 import com.task.taskmanagement.dto.request.AddTaskRequestDto;
+import com.task.taskmanagement.dto.request.ChangeTaskStatusRequestDto;
 import com.task.taskmanagement.dto.request.UpdateTaskRequestDto;
 import com.task.taskmanagement.dto.response.AllTasksResponseDto;
 import com.task.taskmanagement.dto.response.PageResponseDto;
@@ -9,32 +10,35 @@ import com.task.taskmanagement.dto.response.TaskResponseDto;
 import com.task.taskmanagement.entity.TaskEntity;
 import com.task.taskmanagement.entity.TaskPriority;
 import com.task.taskmanagement.entity.TaskStatus;
-import com.task.taskmanagement.exception.InvalidTaskModificationException;
-import com.task.taskmanagement.exception.TaskAlreadyDeletedException;
-import com.task.taskmanagement.exception.TaskAlreadyExistsException;
-import com.task.taskmanagement.exception.TaskNotFoundException;
+import com.task.taskmanagement.entity.UserEntity;
+import com.task.taskmanagement.exception.*;
 import com.task.taskmanagement.repository.TaskRepository;
+import com.task.taskmanagement.specification.TaskSpecification;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static java.util.stream.Collectors.toList;
-
 @Service
+@Slf4j
 public class TaskService {
+    private final TaskRepository repository;
+    private final TaskMapper taskMapper;
+    private final UserService userService;
 
-    private final TaskRepository taskRepository;
-    private final TaskConverter taskConverter;
-
-    public TaskService(TaskRepository taskRepository, TaskConverter taskConverter) {
-        this.taskRepository = taskRepository;
-        this.taskConverter = taskConverter;
+    public TaskService(TaskRepository repository, TaskMapper taskMapper, UserService userService) {
+        this.repository = repository;
+        this.taskMapper = taskMapper;
+        this.userService = userService;
     }
 
+    @Transactional(readOnly = true)
     public PageResponseDto<AllTasksResponseDto> getAll(
             int pageNumber,
             int pageSize,
@@ -47,11 +51,16 @@ public class TaskService {
                 pageSize,
                 Sort.by(Sort.Direction.DESC, "id")
         );
+        Specification<TaskEntity> specification = Specification.allOf(
+                TaskSpecification.isActive(),
+                TaskSpecification.hasTaskStatus(taskStatus),
+                TaskSpecification.hasTaskPriority(taskPriority)
+        );
 
-        Page<TaskEntity> page = taskRepository.findAll(pageable);
+        Page<TaskEntity> page = repository.findAll(specification, pageable);
         List<AllTasksResponseDto> elements = page.getContent()
                 .stream()
-                .map(taskConverter::toAllTasksResponseDtoFromEntity)
+                .map(taskMapper::toAllTasksResponseDtoFromEntity)
                 .toList();
 
         return new PageResponseDto<>(
@@ -64,52 +73,119 @@ public class TaskService {
         );
     }
 
+    @Transactional(readOnly = true)
     public TaskResponseDto getById(Integer id) {
-        TaskEntity taskEntity = taskRepository.findByIdAndStatusTrue(id)
-                .orElseThrow(() -> new TaskNotFoundException("Task not found"));
-        return taskConverter.toTaskResponseDtoFromEntity(taskEntity);
+        TaskEntity taskEntity = getEntityById(id);
+        return taskMapper.toTaskResponseDtoFromEntity(taskEntity);
+    }
+
+    public void changeAssignee(Integer id, Integer newAssigneeId) {
+        TaskEntity taskEntity = getEntityById(id);
+
+        if (taskEntity.getAssignee().getId().equals(newAssigneeId)) {
+            throw new InvalidTaskAssignmentException("Invalid task assignment");
+        }
+
+        if (taskEntity.getTaskStatus().equals(TaskStatus.DONE) || !taskEntity.getStatus()) {
+            throw new InvalidTaskModificationException("Invalid task modification");
+        }
+
+        UserEntity userEntity = userService.getUserEntityById(newAssigneeId);
+        taskEntity.setAssignee(userEntity);
+
+        repository.save(taskEntity);
+    }
+
+    @Transactional
+    public void changeAssignee2(Integer id, Integer newAssigneeId) {
+        TaskEntity taskEntity = getEntityById(id);
+
+        if (taskEntity.getAssignee().getId().equals(newAssigneeId)) {
+            throw new InvalidTaskAssignmentException("Invalid task assignment");
+        }
+
+        if (taskEntity.getTaskStatus() == TaskStatus.DONE || !taskEntity.getStatus()) {
+            throw new InvalidTaskModificationException("Invalid task modification");
+        }
+
+        UserEntity userEntity = userService.getUserEntityById(newAssigneeId);
+
+        taskEntity.setAssignee(userEntity);
+    }
+
+    public void changeTaskStatus(Integer id, ChangeTaskStatusRequestDto requestDto) {
+        TaskEntity taskEntity = getEntityById(id);
+
+        if (taskEntity.getTaskStatus().equals(TaskStatus.DONE) || !taskEntity.getStatus()) {
+            throw new InvalidTaskModificationException("Invalid task modification");
+        }
+
+        taskEntity.setTaskStatus(requestDto.getTaskStatus());
+        repository.save(taskEntity);
     }
 
     public void saveTask(AddTaskRequestDto requestDto) {
-        if (taskRepository.existsByTitleIgnoreCase(requestDto.getTitle())) {
+        log.debug("Task saving, title={}", requestDto.getTitle());
+
+        UserEntity createdBy = userService.getUserEntityById(requestDto.getCreatedBy());
+        UserEntity assignee = userService.getUserEntityById(requestDto.getAssigneeId());
+
+        if (repository.existsByTitleIgnoreCase(requestDto.getTitle())) {
+            log.warn("Task already exists, title={}", requestDto.getTitle());
             throw new TaskAlreadyExistsException("Task already exists");
         }
-        taskRepository.save(taskConverter.toEntityFromAddTaskResponseDto(requestDto));
+
+        TaskEntity convertedEntity = taskMapper.toEntityFromAddTaskRequestDto(requestDto);
+        convertedEntity.setCreatedBy(createdBy);
+        convertedEntity.setAssignee(assignee);
+
+        TaskEntity entity = repository.save(convertedEntity);
+        log.info("Task created, id={}", entity.getId());
     }
 
     public void deleteById(Integer id) {
+        log.debug("Task deleting, id={}", id);
         TaskEntity entity = getEntityById(id);
 
         if (entity.getStatus().equals(false)) {
+            log.warn("Task already deleted, id={}", id);
             throw new TaskAlreadyDeletedException("Task already deleted");
         }
+
         entity.setStatus(false);
-        taskRepository.save(entity);
+        repository.save(entity);
+        log.info("Task deleted, id={}", id);
     }
 
-
     public void updateTask(Integer id, UpdateTaskRequestDto requestDto) {
+        log.debug("Task updating, id={}", id);
         TaskEntity entity = getEntityById(id);
 
-        if (taskRepository.existsByTitleAndIdNot(requestDto.getTitle(), id)) {
+        if (repository.existsByTitleIgnoreCaseAndIdNot(requestDto.getTitle(), id)) {
+            log.warn("Task already exists, id={}, title={}", id, requestDto.getTitle());
             throw new TaskAlreadyExistsException("Task already exists");
         }
 
-        if (entity.getStatus().equals(false) || entity.getTaskStatus().equals(TaskStatus.COMPLETED)) {
+        if (!entity.getStatus() || entity.getTaskStatus().equals(TaskStatus.DONE)) {
+            log.warn("Task modification failed, id={}, status={}, taskStatus={}",
+                    id, entity.getStatus(), entity.getTaskStatus());
             throw new InvalidTaskModificationException("Invalid task modification");
         }
 
         entity.setTitle(requestDto.getTitle().trim());
         entity.setDescription(requestDto.getDescription().trim());
-        entity.setTaskStatus(requestDto.getTaskStatus());
         entity.setTaskPriority(requestDto.getTaskPriority());
         entity.setTaskWeight(requestDto.getTaskWeight());
 
-        taskRepository.save(entity);
+        repository.save(entity);
+        log.info("Task updated, id={}", id);
     }
 
     private TaskEntity getEntityById(Integer id) {
-        return taskRepository.findById(id)
-                .orElseThrow(() -> new TaskNotFoundException("Task not found"));
+        return repository.findByIdAndStatusTrue(id)
+                .orElseThrow(() -> {
+                    log.warn("Task not found, id={}", id);
+                    return new TaskNotFoundException("Task not found");
+                });
     }
 }

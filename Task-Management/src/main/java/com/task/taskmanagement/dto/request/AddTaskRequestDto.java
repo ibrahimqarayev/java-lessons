@@ -1,26 +1,27 @@
 package com.task.taskmanagement.dto.request;
 
 import com.task.taskmanagement.entity.TaskPriority;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import jakarta.validation.constraints.*;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
+@Getter
+@Setter
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AddTaskRequestDto {
-    @NotNull(message = "Title can not be null")
-    private String title;
-
+    @NotBlank(message = "Title can not be blank")
+    String title;
     @NotEmpty(message = "Description can not be empty")
-    private String description;
-
+    String description;
     @NotNull(message = "Priority can not be null")
-    private TaskPriority taskPriority;
-
+    TaskPriority taskPriority;
     @Min(value = 1, message = "Weight must be least 1")
     @Max(value = 10, message = "Weight must be most 10")
-    private Short taskWeight;
+    Short taskWeight;
+    @NotNull(message = "Created by can not be null")
+    Integer createdBy;
+    @NotNull(message = "Assignee id can not be null")
+    Integer assigneeId;
 }

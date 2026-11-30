@@ -2,47 +2,66 @@ package com.task.taskmanagement.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "tasks")
+@AllArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Table(name = "tasks")
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(exclude = {"createdBy", "assignee"})
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class TaskEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
-
+    @EqualsAndHashCode.Include
+    Integer id;
     @Column(name = "title", nullable = false, unique = true, length = 40)
-    private String title;
-
+    String title;
     @Column(name = "description", columnDefinition = "TEXT", length = 2000)
-    private String description;
-
+    String description;
     @Column(name = "task_status", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
-    private TaskStatus taskStatus;
-
+    TaskStatus taskStatus;
     @Column(name = "task_priority", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
-    private TaskPriority taskPriority;
-
+    TaskPriority taskPriority;
     @Column(name = "task_weight")
-    private Short taskWeight;
-
+    Short taskWeight;
     @Column(name = "status", nullable = false)
-    private Boolean status = true;
-
+    Boolean status;
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    LocalDateTime createdAt;
+    @Column(name = "update_at")
+    LocalDateTime updatedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
+    UserEntity createdBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignee_id", nullable = true)
+    UserEntity assignee;
 
     @PrePersist
     public void onCreate() {
-        taskStatus = TaskStatus.TODO;
+        if (taskStatus == null) {
+            taskStatus = TaskStatus.TODO;
+        }
+
+        if (status == null) {
+            status = true;
+        }
+
         createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    public void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }
