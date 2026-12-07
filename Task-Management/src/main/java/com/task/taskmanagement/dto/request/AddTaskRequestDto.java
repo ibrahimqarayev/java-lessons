@@ -1,6 +1,6 @@
 package com.task.taskmanagement.dto.request;
 
-import com.task.taskmanagement.entity.TaskPriority;
+import com.task.taskmanagement.entity.enums.TaskPriority;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;

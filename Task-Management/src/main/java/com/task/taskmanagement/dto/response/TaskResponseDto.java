@@ -1,11 +1,10 @@
 package com.task.taskmanagement.dto.response;
 
-import com.task.taskmanagement.entity.TaskPriority;
-import com.task.taskmanagement.entity.TaskStatus;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import com.task.taskmanagement.entity.UserEntity;
+import com.task.taskmanagement.entity.enums.TaskPriority;
+import com.task.taskmanagement.entity.enums.TaskStatus;
+
+import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;

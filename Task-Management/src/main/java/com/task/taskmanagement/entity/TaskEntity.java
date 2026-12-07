@@ -1,10 +1,14 @@
 package com.task.taskmanagement.entity;
 
+import com.task.taskmanagement.entity.enums.TaskPriority;
+import com.task.taskmanagement.entity.enums.TaskStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
+
 
 @Entity
 @Table(name = "tasks")
@@ -49,11 +53,11 @@ public class TaskEntity {
 
     @PrePersist
     public void onCreate() {
-        if (taskStatus == null) {
+        if(taskStatus == null) {
             taskStatus = TaskStatus.TODO;
         }
 
-        if (status == null) {
+        if(status == null) {
             status = true;
         }
 

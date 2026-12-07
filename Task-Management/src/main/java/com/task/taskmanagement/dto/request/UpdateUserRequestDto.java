@@ -1,29 +1,31 @@
 package com.task.taskmanagement.dto.request;
 
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.FieldDefaults;
 
-@Data
-@NoArgsConstructor
+@Getter
+@Setter
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class UpdateUserRequestDto {
-
-    @NotBlank(message = "First name is required.")
-    @Size(min = 2, max = 50, message = "First name must be between 2 and 50 characters.")
-    private String firstName;
-
-    @NotBlank(message = "Last name is required.")
-    @Size(min = 2, max = 50, message = "Last name must be between 2 and 50 characters.")
-    private String lastName;
-
-    @NotBlank(message = "Username is required.")
-    @Size(min = 3, max = 30, message = "Username must be between 3 and 30 characters.")
-    private String username;
-
-    @NotBlank(message = "Email is required.")
-    @Email(message = "Please provide a valid email address.")
-    @Size(max = 100, message = "Email must not exceed 100 characters.")
-    private String email;
+    @NotBlank(message = "Username can not be blank")
+    @Size(min = 5, max = 40)
+    String username;
+    @Email(message = "Email format not valid")
+    @NotBlank(message = "Email can not be blank")
+    @Size(max = 255)
+    String email;
+    @NotBlank(message = "First name can not be blank")
+    @Size(max = 40)
+    String firstName;
+    @NotBlank(message = "Last name can not be blank")
+    @Size(max = 40)
+    String lastName;
 }

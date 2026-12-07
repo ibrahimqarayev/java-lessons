@@ -1,6 +1,6 @@
 package com.task.taskmanagement.dto.request;
 
-import com.task.taskmanagement.entity.TaskStatus;
+import com.task.taskmanagement.entity.enums.TaskStatus;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;

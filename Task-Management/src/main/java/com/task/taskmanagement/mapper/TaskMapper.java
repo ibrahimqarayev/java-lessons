@@ -4,8 +4,10 @@ import com.task.taskmanagement.dto.request.AddTaskRequestDto;
 import com.task.taskmanagement.dto.response.AllTasksResponseDto;
 import com.task.taskmanagement.dto.response.TaskResponseDto;
 import com.task.taskmanagement.entity.TaskEntity;
-import com.task.taskmanagement.entity.TaskStatus;
+import com.task.taskmanagement.entity.enums.TaskStatus;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
 
 @Component
 public class TaskMapper {

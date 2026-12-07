@@ -1,20 +1,22 @@
 package com.task.taskmanagement.service;
 
-import com.task.taskmanagement.exception.*;
-import com.task.taskmanagement.mapper.UserMapper;
 import com.task.taskmanagement.dto.request.AddUserRequestDto;
+import com.task.taskmanagement.dto.response.AllUserResponseDto;
 import com.task.taskmanagement.dto.request.ChangePasswordRequestDto;
 import com.task.taskmanagement.dto.request.UpdateUserRequestDto;
-import com.task.taskmanagement.dto.response.AllUserResponseDto;
 import com.task.taskmanagement.dto.response.PageResponseDto;
 import com.task.taskmanagement.dto.response.UserResponseDto;
 import com.task.taskmanagement.entity.UserEntity;
+import com.task.taskmanagement.exception.user.*;
+import com.task.taskmanagement.mapper.UserMapper;
 import com.task.taskmanagement.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,25 +26,30 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userConverter;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, UserMapper userConverter) {
+    public UserService(UserRepository userRepository, UserMapper userConverter, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.userConverter = userConverter;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public void saveUser(AddUserRequestDto requestDto) {
         String username = requestDto.getUsername().trim().toLowerCase();
         String email = requestDto.getEmail().trim().toLowerCase();
 
-        if (userRepository.existsByUsername(username)) {
+        if(userRepository.existsByUsername(username)) {
             throw new UserAlreadyExistsException("Username already exists");
         }
 
-        if (userRepository.existsByEmail(email)) {
+        if(userRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException("Email already exists");
         }
 
-        userRepository.save(userConverter.toEntityFromAddUserRequestDto(requestDto));
+        UserEntity entity = userConverter.toEntityFromAddUserRequestDto(requestDto);
+        entity.setPassword(passwordEncoder.encode(requestDto.getPassword()));
+
+        userRepository.save(entity);
     }
 
     public void updateUser(Integer id, UpdateUserRequestDto requestDto) {
@@ -53,11 +60,11 @@ public class UserService {
         String firstName = requestDto.getFirstName().trim();
         String lastName = requestDto.getLastName().trim();
 
-        if (userRepository.existsByUsernameAndIdNot(username, id)) {
+        if(userRepository.existsByUsernameAndIdNot(username, id)) {
             throw new UserAlreadyExistsException("Username already exists");
         }
 
-        if (userRepository.existsByEmailAndIdNot(email, id)) {
+        if(userRepository.existsByEmailAndIdNot(email, id)) {
             throw new UserAlreadyExistsException("Email already exists");
         }
 
@@ -96,7 +103,7 @@ public class UserService {
 
     public void deleteUserById(Integer id) {
         UserEntity entity = getUserEntityById(id);
-        if (!entity.isEnabled()) {
+        if(!entity.isEnabled()) {
             throw new UserAlreadyDeletedException("User already deleted");
         }
 
@@ -107,7 +114,7 @@ public class UserService {
     public void activateUserById(Integer id) {
         UserEntity entity = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
-        if (entity.isEnabled()) {
+        if(entity.isEnabled()) {
             throw new UserAlreadyActiveException("User already active");
         }
 
@@ -115,19 +122,19 @@ public class UserService {
         userRepository.save(entity);
     }
 
+    @Transactional
     public void changePassword(Integer id, ChangePasswordRequestDto requestDto) {
         UserEntity entity = getUserEntityById(id);
 
-        if (!entity.getPassword().equals(requestDto.getOldPassword())) {
+        if (!passwordEncoder.matches(requestDto.getOldPassword(), entity.getPassword())) {
             throw new InvalidChangePasswordException("Old password incorrect");
         }
 
-        if (requestDto.getNewPassword().equals(entity.getPassword())) {
+        if (passwordEncoder.matches(requestDto.getNewPassword(), entity.getPassword())) {
             throw new InvalidChangePasswordException("Old and new password can not be equal");
         }
 
-        entity.setPassword(requestDto.getNewPassword());
-        userRepository.save(entity);
+        entity.setPassword(passwordEncoder.encode(requestDto.getNewPassword()));
     }
 
     public UserResponseDto getUserById(Integer id) {

@@ -1,6 +1,7 @@
 package com.task.taskmanagement.repository;
 
 import com.task.taskmanagement.entity.TaskEntity;
+import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -15,12 +16,9 @@ import java.util.Optional;
 public interface TaskRepository extends JpaRepository<TaskEntity, Integer>,
         JpaSpecificationExecutor<TaskEntity> {
     boolean existsByTitleIgnoreCase(String title);
-
     boolean existsByTitleIgnoreCaseAndIdNot(String title, Integer id);
-
     @EntityGraph(attributePaths = {"createdBy", "assignee"})
     Optional<TaskEntity> findByIdAndStatusTrue(int id);
-
     @EntityGraph(attributePaths = {"createdBy", "assignee"})
     Page<TaskEntity> findAll(Specification<TaskEntity> specification, Pageable pageable);
 }

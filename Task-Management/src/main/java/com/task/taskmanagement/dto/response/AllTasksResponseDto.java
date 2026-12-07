@@ -1,6 +1,6 @@
 package com.task.taskmanagement.dto.response;
 
-import com.task.taskmanagement.entity.TaskStatus;
+import com.task.taskmanagement.entity.enums.TaskStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
